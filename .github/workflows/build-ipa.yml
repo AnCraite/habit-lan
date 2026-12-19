@@ -9,6 +9,8 @@ on:
 jobs:
   build-ipa:
     runs-on: macos-15
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -64,3 +66,16 @@ jobs:
         with:
           name: HabitTracker-ipa
           path: HabitTracker.ipa
+
+      - name: Publish HabitTracker.ipa to latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          NOTES="Unsigned iOS 15+ build for TrollStore. Commit: \`${COMMIT_SHA}\`."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest HabitTracker.ipa --clobber
+            gh release edit latest --target "$COMMIT_SHA" --title "HabitTracker (latest)" --notes "$NOTES"
+          else
+            gh release create latest HabitTracker.ipa --target "$COMMIT_SHA" --title "HabitTracker (latest)" --notes "$NOTES"
+          fi
