@@ -1,0 +1,16 @@
+services:
+  habit-lan:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: habit-lan
+    restart: unless-stopped
+    user: "1000:1000"
+    network_mode: host
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "6969"
+      DB_PATH: "/app/data/habits.db"
+      FRONTEND_DIST: "/app/frontend/dist"
+    volumes:
+      - ./backend/data:/app/data
