@@ -1,4 +1,5 @@
 import { addDays, getIsoWeekday, type DailyProductivityPoint } from '../domain';
+import { formatDayNumber, formatWeekdayShort } from '../utils/format';
 
 interface HabitHeatmapProps {
   series: DailyProductivityPoint[];
@@ -17,6 +18,13 @@ function colorForPoint(point: DailyProductivityPoint, isDark: boolean): string {
   return isDark ? '#34d399' : '#059669';
 }
 
+function tooltipForPoint(point: DailyProductivityPoint): string {
+  if (point.productivity === null) {
+    return point.excused > 0 ? `${point.date}: уваж.` : `${point.date}: нет данных`;
+  }
+  return `${point.date}: ${Math.round(point.productivity)}% (${point.completed}/${point.denominator})`;
+}
+
 export function HabitHeatmap({ series, isDark = false }: HabitHeatmapProps) {
   if (series.length === 0) {
     return (
@@ -26,6 +34,102 @@ export function HabitHeatmap({ series, isDark = false }: HabitHeatmapProps) {
     );
   }
 
+  const labelColor = isDark ? '#a1a1aa' : '#64748b';
+  const dayNumColor = isDark ? '#e4e4e7' : '#334155';
+
+  const legend = (
+    <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
+      <span className="flex items-center gap-1">
+        <span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-200 dark:bg-zinc-800" />
+        нет
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sky-200 dark:bg-sky-700" />
+        уваж.
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-200 dark:bg-amber-900" />
+        0%
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-300 dark:bg-emerald-600" />
+        &lt;80%
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-600 dark:bg-emerald-400" />
+        80–100%
+      </span>
+    </div>
+  );
+
+  // Для коротких периодов («День», «Неделя», кастом <= 7 дней) рисуем ровную горизонтальную ленту,
+  // чтобы воскресенье не отделялось в одиночную колонку слева.
+  if (series.length <= 7) {
+    const count = series.length;
+    const cellSize = 36;
+    const gap = 8;
+    const padX = 4;
+    const headerH = 16;
+    const footerH = 16;
+    const contentW = count * cellSize + (count - 1) * gap;
+    const minW = 7 * cellSize + 6 * gap;
+    const width = Math.max(contentW, minW) + padX * 2;
+    const offsetX = (width - contentW) / 2;
+    const height = headerH + cellSize + footerH;
+
+    return (
+      <div className="space-y-2.5">
+        <svg
+          data-testid="habit-heatmap"
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full h-auto block max-h-28"
+          role="img"
+          aria-label="Тепловая карта выполнения привычек"
+        >
+          {series.map((point, idx) => {
+            const x = offsetX + idx * (cellSize + gap);
+            const cx = x + cellSize / 2;
+            const fill = colorForPoint(point, isDark);
+            return (
+              <g key={point.date}>
+                <title>{tooltipForPoint(point)}</title>
+                <text
+                  x={cx}
+                  y={11}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fill={labelColor}
+                >
+                  {formatWeekdayShort(point.date)}
+                </text>
+                <rect
+                  x={x}
+                  y={headerH}
+                  width={cellSize}
+                  height={cellSize}
+                  rx={8}
+                  fill={fill}
+                />
+                <text
+                  x={cx}
+                  y={headerH + cellSize + 12}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fontWeight={600}
+                  fill={dayNumColor}
+                >
+                  {formatDayNumber(point.date)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        {legend}
+      </div>
+    );
+  }
+
+  // Классическая GitHub-сетка по ISO-неделям (Пн–Вс) для диапазонов > 7 дней
   const firstWeekday = getIsoWeekday(series[0].date);
   const leadingEmpty = firstWeekday - 1;
 
@@ -53,18 +157,12 @@ export function HabitHeatmap({ series, isDark = false }: HabitHeatmapProps) {
     const slot = leadingEmpty + i;
     const col = Math.floor(slot / 7);
     const row = slot % 7;
-    const label =
-      point.productivity === null
-        ? point.excused > 0
-          ? `${point.date}: уваж.`
-          : `${point.date}: нет данных`
-        : `${point.date}: ${Math.round(point.productivity)}% (${point.completed}/${point.denominator})`;
     cells.push({
       key: point.date,
       col,
       row,
       fill: colorForPoint(point, isDark),
-      title: label,
+      title: tooltipForPoint(point),
     });
   }
 
@@ -75,7 +173,6 @@ export function HabitHeatmap({ series, isDark = false }: HabitHeatmapProps) {
   const width = labelW + totalCols * (cellSize + gap);
   const height = 7 * (cellSize + gap);
 
-  const labelColor = isDark ? '#a1a1aa' : '#64748b';
   const dayLabels: Array<{ row: number; text: string }> = [
     { row: 0, text: 'Пн' },
     { row: 2, text: 'Ср' },
@@ -121,28 +218,7 @@ export function HabitHeatmap({ series, isDark = false }: HabitHeatmapProps) {
         )}
       </svg>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-200 dark:bg-zinc-800" />
-          нет
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sky-200 dark:bg-sky-700" />
-          уваж.
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-200 dark:bg-amber-900" />
-          0%
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-300 dark:bg-emerald-600" />
-          &lt;80%
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-600 dark:bg-emerald-400" />
-          80–100%
-        </span>
-      </div>
+      {legend}
     </div>
   );
 }
