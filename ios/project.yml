@@ -1,0 +1,48 @@
+name: HabitTracker
+
+options:
+  bundleIdPrefix: local.habitlan
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+targets:
+  HabitTracker:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: HabitTracker
+        excludes:
+          - Resources/web
+          - Resources/web/**
+      - path: HabitTracker/Resources/web
+        type: folder
+        optional: true
+        buildPhase: resources
+    info:
+      path: HabitTracker/Info.plist
+      properties:
+        CFBundleDisplayName: "Привычки"
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UIRequiresFullScreen: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSupportsIndirectInputEvents: true
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "Приложению нужен доступ к локальной сети для синхронизации привычек с вашим ПК по Wi-Fi."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.habitlan.tracker
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""

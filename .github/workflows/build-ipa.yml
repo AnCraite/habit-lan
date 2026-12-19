@@ -1,0 +1,66 @@
+name: Build iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build frontend and embed into iOS resources
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+          cd ..
+          rm -rf ios/HabitTracker/Resources/web
+          mkdir -p ios/HabitTracker/Resources/web
+          cp -R frontend/dist/. ios/HabitTracker/Resources/web/
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: |
+          cd ios
+          xcodegen generate
+
+      - name: Build unsigned Release app for iPhone OS
+        run: |
+          xcodebuild \
+            -project ios/HabitTracker.xcodeproj \
+            -scheme HabitTracker \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/HabitTracker.app"
+          test -d "$APP_PATH"
+          rm -rf Payload HabitTracker.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r HabitTracker.ipa Payload
+          ls -lh HabitTracker.ipa
+
+      - name: Upload HabitTracker.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HabitTracker-ipa
+          path: HabitTracker.ipa

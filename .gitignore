@@ -1,0 +1,30 @@
+# Dependencies
+frontend/node_modules/
+backend/.venv/
+
+# Build outputs
+frontend/dist/
+ios/build/
+ios/HabitTracker.xcodeproj/
+Payload/
+*.ipa
+
+# Runtime databases & test artifacts
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+frontend/test-results/
+frontend/playwright-report/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
